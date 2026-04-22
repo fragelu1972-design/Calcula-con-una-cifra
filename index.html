@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calcula a tope - Un Dígito</title>
+    
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #3b82f6; --success: #22c55e; --danger: #f43f5e; --yellow: #fde047; }
+        * { box-sizing: border-box; touch-action: manipulation; }
+        body { background: var(--bg); color: white; font-family: system-ui, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; height: 100vh; overflow: hidden; justify-content: center; }
+        
+        #mute-btn { position: absolute; top: 15px; right: 15px; background: var(--card); border: 1px solid var(--accent); color: white; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 100; }
+
+        #setup { text-align: center; width: 90%; max-width: 400px; }
+        .app-title { font-size: 2.5rem; font-weight: 900; color: var(--yellow); text-transform: uppercase; margin-bottom: 5px; text-shadow: 2px 2px 0 var(--accent); }
+        .subtitle { margin-top:0; color:#94a3b8; font-weight: 500; font-size: 1.1rem; }
+        
+        .level-btn { background: var(--card); border: 2px solid var(--accent); color: white; padding: 12px; margin: 6px 0; border-radius: 12px; width: 100%; font-size: 1rem; cursor: pointer; text-align: left; transition: 0.2s; }
+        .level-btn b { color: var(--accent); display: block; font-size: 1.2rem; }
+        .level-btn:active { transform: scale(0.98); background: #26354a; }
+        
+        #game-container { display: none; width: 95%; max-width: 500px; text-align: center; }
+        #timer { font-size: 4.5rem; font-weight: 900; color: var(--yellow); line-height: 1; margin-bottom: 10px; }
+        .stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: var(--card); padding: 8px; border-radius: 10px; flex: 1; font-weight: bold; border: 1px solid #334155; }
+        
+        #op-card { background: var(--card); padding: 30px 15px; border-radius: 20px; border: 1px solid #445566; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        #equation { font-size: 2.8rem; font-weight: bold; margin-bottom: 20px; color: var(--accent); min-height: 70px; display: flex; align-items: center; justify-content: center; letter-spacing: 1px; }
+        #answer-input { width: 150px; font-size: 3.5rem; padding: 10px; border-radius: 15px; border: none; background: #0f172a; color: white; text-align: center; outline: none; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+
+        #results-screen { 
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 340px; background: #1e293b; border: 3px solid var(--accent);
+            border-radius: 25px; padding: 20px; z-index: 1000; box-shadow: 0 0 100px rgba(0,0,0,0.9);
+            flex-direction: column; align-items: center;
+        }
+        
+        .final-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 10px; }
+        .res-box { background: #0f172a; padding: 10px; border-radius: 15px; text-align: center; border: 1px solid #334155; }
+
+        .history-container { width: 100%; position: relative; background: rgba(0,0,0,0.3); border-radius: 15px; margin-bottom: 15px; border: 1px solid #445566; }
+        #history-list { width: 100%; height: 160px; overflow-y: scroll; padding: 5px; scroll-behavior: smooth; }
+        
+        .scroll-arrow {
+            position: absolute; bottom: 8px; right: 12px; background: var(--accent); color: white;
+            width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; animation: bounce 1.5s infinite; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        .res-row { display: flex; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid #334155; font-size: 0.95rem; }
+        .btn-reload { background: var(--success); color: white; border: none; padding: 15px; border-radius: 15px; font-weight: 900; cursor: pointer; width: 100%; font-size: 1.2rem; text-transform: uppercase; }
+
+        .urgent { color: var(--danger) !important; animation: pulse 0.5s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        .shake { animation: shake 0.2s; background: #450a0a !important; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+    </style>
+</head>
+<body>
+
+    <button id="mute-btn" onclick="toggleMute()">🔊</button>
+
+    <div id="setup">
+        <h1 class="app-title">Calcula a tope</h1>
+        <p class="subtitle">Números de 1 dígito (0-9)</p>
+        <div style="margin-bottom: 20px; background: var(--card); padding: 10px; border-radius: 10px;">
+            <label style="font-weight: bold;">TIEMPO:</label>
+            <input type="number" id="time-limit" value="60" style="width:60px; background:#0f172a; border:1px solid var(--accent); color:white; text-align:center; padding: 5px; border-radius: 5px; font-size: 1.1rem;">
+            <span> seg.</span>
+        </div>
+        <button class="level-btn" onclick="startGame(1)"><b>Nivel 1</b> Sumas (+)</button>
+        <button class="level-btn" onclick="startGame(2)"><b>Nivel 2</b> Restas (-)</button>
+        <button class="level-btn" onclick="startGame(3)"><b>Nivel 3</b> Mixto (+ -)</button>
+        <button class="level-btn" onclick="startGame(4)"><b>Nivel 4</b> Avanzado (×)</button>
+        <button class="level-btn" onclick="startGame(5)"><b>Nivel 5</b> Experto (÷)</button>
+    </div>
+
+    <div id="game-container">
+        <div id="timer">60s</div>
+        <div class="stats">
+            <div class="stat-box" style="color:var(--success)">✅ <span id="hits-count">0</span></div>
+            <div class="stat-box" style="color:var(--danger)">❌ <span id="misses-count">0</span></div>
+        </div>
+        <div id="op-card">
+            <div id="equation">...</div>
+            <input type="number" id="answer-input" placeholder="?" inputmode="numeric">
+        </div>
+    </div>
+
+    <div id="results-screen">
+        <h2 style="margin:0 0 10px 0; font-size:1.4rem; letter-spacing: 1px;">¡FIN DEL RETO!</h2>
+        <div class="final-grid">
+            <div class="res-box"><div id="final-hits" style="font-size:2rem; color:var(--success)">0</div><small>ACIERTOS</small></div>
+            <div class="res-box"><div id="final-misses" style="font-size:2rem; color:var(--danger)">0</div><small>FALLOS</small></div>
+        </div>
+        
+        <div class="history-container">
+            <div id="history-list"></div>
+            <div class="scroll-arrow" onclick="scrollHist()">↓</div>
+        </div>
+
+        <button class="btn-reload" onclick="location.reload()">¡OTRA VEZ!</button>
+    </div>
+
+    <script>
+        let timeLeft, timerInterval, hits = 0, misses = 0, currentRes = 0, currentTxt = "", historyList = [], currentLevel = 1, isMuted = false;
+        const input = document.getElementById('answer-input');
+        let audioCtx;
+
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function toggleMute() { isMuted = !isMuted; document.getElementById('mute-btn').innerText = isMuted ? "🔇" : "🔊"; }
+        function scrollHist() { const list = document.getElementById('history-list'); list.scrollTop += 50; }
+
+        function playSound(freq, dur, type='sine') {
+            if (isMuted) return; initAudio();
+            const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+
+        function operar(a, b, op) {
+            if (op === '+') return a + b; if (op === '-') return a - b;
+            if (op === 'x') return a * b; if (op === ':') return (b !== 0 && a % b === 0) ? a / b : null;
+            return null;
+        }
+
+        function generar() {
+            const levels = { 1:['+'], 2:['-'], 3:['+','-'], 4:['+','-','x'], 5:['+','-','x',':'] };
+            const ops = levels[currentLevel];
+            
+            while (true) {
+                // MODIFICADO: Ahora n1, n2 y n3 son de UN SOLO DÍGITO (1-9)
+                let n1 = Math.floor(Math.random() * 9) + 1;
+                let n2 = Math.floor(Math.random() * 9) + 1;
+                let n3 = Math.floor(Math.random() * 9) + 1;
+                
+                let o1 = ops[Math.floor(Math.random() * ops.length)];
+                let o2 = ops[Math.floor(Math.random() * ops.length)];
+
+                let p1 = operar(n1, n2, o1);
+                if (p1 === null || p1 < 0) continue; // Evitamos resultados negativos intermedios
+
+                let p2 = operar(p1, n3, o2);
+                
+                // Filtros para asegurar que la operación sea lógica y no demasiado compleja
+                if (p2 !== null && p2 >= 0) {
+                    currentRes = p2;
+                    // Formato solicitado: (n1 op n2) op n3
+                    currentTxt = `(${n1}${o1}${n2})${o2}${n3}`; 
+                    document.getElementById('equation').innerText = currentTxt.replace(/x/g,'×').replace(/:/g,'÷');
+                    return;
+                }
+            }
+        }
+
+        function startGame(level) {
+            initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
+            currentLevel = level;
+            timeLeft = parseInt(document.getElementById('time-limit').value) || 60;
+            document.getElementById('setup').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            input.focus(); generar();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const tEl = document.getElementById('timer');
+                tEl.innerText = timeLeft + "s";
+                if (timeLeft <= 5 && timeLeft > 0) { tEl.classList.add('urgent'); playSound(880, 0.1); }
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        input.addEventListener('input', function() {
+            let userVal = parseInt(this.value);
+            if (isNaN(userVal)) return;
+
+            if (userVal === currentRes) {
+                hits++; document.getElementById('hits-count').innerText = hits;
+                historyList.push({ t: currentTxt, r: currentRes, c: true });
+                this.value = ''; generar();
+            } else if (this.value.length >= currentRes.toString().length) {
+                // Solo cuenta como fallo si ha escrito la misma cantidad de dígitos o más que la respuesta
+                misses++; document.getElementById('misses-count').innerText = misses;
+                historyList.push({ t: currentTxt, r: this.value, c: false, correct: currentRes });
+                document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 200);
+                this.value = ''; generar();
+            }
+        });
+
+        function endGame() {
+            clearInterval(timerInterval); playSound(120, 1.2, 'sawtooth');
+            document.getElementById('game-container').style.opacity = '0.15';
+            document.getElementById('results-screen').style.display = 'flex';
+            document.getElementById('final-hits').innerText = hits;
+            document.getElementById('final-misses').innerText = misses;
+            document.getElementById('history-list').innerHTML = historyList.map(h => `
+                <div class="res-row">
+                    <span>${h.t.replace(/x/g,'×').replace(/:/g,'÷')}</span>
+                    <span style="color:${h.c ? 'var(--success)' : 'var(--danger)'}">
+                        ${h.c ? '= ' + h.r : '<s>' + h.r + '</s> → ' + h.correct}
+                    </span>
+                </div>
+            `).join('') || "<div style='padding:20px; opacity:0.6'>Sin resultados</div>";
+        }
+    </script>
+</body>
+</html>
